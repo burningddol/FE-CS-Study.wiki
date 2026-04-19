@@ -4,6 +4,71 @@
 
 ---
 
+## 0. SQL이 뭐고 왜 이런 모양인가 — 초심자용
+
+### 0-1. SQL = "표 창고에 말 거는 언어"
+
+SQL (Structured Query Language) 은 관계형 DB와 대화하는 **표준 언어**다. JS로 배열을 다루는 것과 비슷한데, 대상이 **수백만 행의 테이블**일 뿐.
+
+JS로 중복 제거하려면:
+```js
+const unique = [...new Set(users.map(u => u.email))];
+```
+
+SQL로 같은 일:
+```sql
+SELECT DISTINCT email FROM users;
+```
+
+**SQL은 "어떻게"가 아니라 "뭘 원하는지"만 말하는 선언형 언어다.** DB가 알아서 가장 효율적인 방법을 찾아 실행한다.
+
+### 0-2. SQL 4가지 큰 분류 (CRUD)
+
+| 명령어 | 하는 일 | JS 배열 대응 |
+|---|---|---|
+| **SELECT** | 조회 | `filter`, `map`, `find` |
+| **INSERT** | 추가 | `push` |
+| **UPDATE** | 수정 | `arr[i] = ...` |
+| **DELETE** | 삭제 | `splice`, `filter` |
+
+실무에서 **SELECT가 70~80%**. 이 장도 대부분 SELECT를 다룬다.
+
+### 0-3. 초보자가 SQL에서 가장 헷갈리는 3가지
+
+이 장을 읽기 전에 미리 인지해두면 좋은 것들.
+
+1. **작성 순서 ≠ 실행 순서**: `SELECT ... FROM ... WHERE ...` 으로 쓰지만, DB는 `FROM → WHERE → SELECT` 순으로 처리. 그래서 `WHERE`에서 `SELECT` 별칭 못 씀.
+
+2. **JOIN은 그림으로 이해해야 함**: INNER, LEFT, RIGHT, FULL — 벤다이어그램 없이는 말로만 외우기 어려움.
+
+3. **NULL은 "값이 없음"이지 0이 아님**: `WHERE x = NULL`은 항상 false. `WHERE x IS NULL` 을 써야 함.
+
+### 0-4. FE 개발자가 SQL을 직접 치는 상황
+
+- **로컬 DB 조회**: 개발 중 특정 유저의 상태 확인
+- **로그 분석**: "이 시간대에 에러 낸 유저 목록" 같은 추출
+- **데이터 마이그레이션**: 스키마 변경 시 기존 데이터 옮기기
+- **관리자 페이지**: "지난 주 가입자 통계" 같은 화면 구현
+
+BE가 다 해주길 기다리기보다, **간단한 SELECT는 직접 치는 게 훨씬 빠르다.**
+
+### 0-5. 이 장이 끝나면 할 수 있는 것
+
+```sql
+-- "지난 30일간 주문 금액 상위 10명과 그 주문 수"
+SELECT u.name, COUNT(o.id) AS order_count, SUM(o.amount) AS total
+FROM users u
+JOIN orders o ON o.user_id = u.id
+WHERE o.created_at >= NOW() - INTERVAL '30 days'
+GROUP BY u.id, u.name
+ORDER BY total DESC
+LIMIT 10;
+```
+
+이 정도 쿼리를 **읽고 직접 쓸 수 있는** 수준이 목표.
+
+---
+
 ## 1. SQL의 실행 순서
 
 작성 순서와 **실제 실행 순서가 다르다**.
