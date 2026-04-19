@@ -4,6 +4,76 @@
 
 ---
 
+## 0. 컴파일러? AST? 먼저 감부터 — 초심자용
+
+### 0-1. "컴파일러" = 코드 번역기
+
+**컴파일러(Compiler)** = "한 언어로 쓴 코드를 다른 언어로 변환해주는 프로그램".
+
+- C/C++ 컴파일러: C 코드 → 기계어
+- **Babel**: 최신 JS → 구형 브라우저용 JS
+- **TypeScript**: TS 코드 → JS 코드
+- **SWC / esbuild**: 위와 같지만 Rust/Go로 작성돼 훨씬 빠름
+
+프론트 개발자가 매일 쓰는 도구 대부분이 **컴파일러**. 의식 못 하고 쓸 뿐.
+
+### 0-2. AST가 뭔데
+
+**AST (Abstract Syntax Tree, 추상 구문 트리)** = 코드를 **트리 구조**로 표현한 것.
+
+```js
+const x = 1 + 2;
+```
+
+이 한 줄을 AST로 그리면:
+
+```
+VariableDeclaration
+├─ kind: "const"
+└─ declarations:
+   └─ VariableDeclarator
+      ├─ id: Identifier (name: "x")
+      └─ init: BinaryExpression
+         ├─ operator: "+"
+         ├─ left: Literal (value: 1)
+         └─ right: Literal (value: 2)
+```
+
+문자열 `const x = 1 + 2;` 는 컴퓨터에게 "글자 배열"일 뿐이다. 이 모호한 글자를 **의미 있는 구조**로 바꾼 게 AST. [1-6](1단계-6-연결-리스트-트리-그래프.md)의 **트리**가 여기서 실전 등장.
+
+### 0-3. 왜 이걸 알아야 하나 — 실전 용례
+
+| 도구 | 무슨 일을 하나 | AST가 왜 필요한가 |
+|---|---|---|
+| **Babel** | ES2022 → ES5 | AST를 변환해서 다시 코드로 |
+| **TypeScript** | 타입 체크 | AST를 순회하며 타입 추론 |
+| **ESLint** | 린트 (코딩 규칙 검사) | AST를 보고 "이 패턴 금지" 판별 |
+| **Prettier** | 자동 포맷팅 | AST를 다시 일관된 스타일로 출력 |
+| **SWC / esbuild** | 빠른 Babel 대체 | 같은 파이프라인을 네이티브로 |
+| **React Compiler** | 자동 메모이제이션 | JSX를 분석해 최적화 주입 |
+
+### 0-4. 컴파일러의 5단계 미리보기
+
+```
+1. Lexer      : "글자 → 토큰"        (const, x, =, 1, +, 2, ;)
+2. Parser     : "토큰 → AST"          (트리로 구조화)
+3. Transformer: "AST 조작"             (예: const → var)
+4. Optimizer  : (선택) "최적화"        (죽은 코드 제거 등)
+5. CodeGen    : "AST → 문자열 코드"    (다시 출력)
+```
+
+이 장에서 각 단계를 하나씩 구체 예제와 함께 본다.
+
+### 0-5. FE 개발자가 이 장을 배우면 할 수 있는 것
+
+- **Custom ESLint 규칙** 작성 (팀 컨벤션 자동 강제)
+- **Babel 플러그인** 작성 (특정 API 호출을 자동 변환)
+- **codemod** (코드 일괄 변환 스크립트) — 프로젝트 마이그레이션에 필수
+- `ast-grep`, `jscodeshift` 같은 도구 이해
+- **에러 메시지** 를 읽을 줄 알게 됨 (예: "Unexpected token" 의 의미)
+
+---
+
 ## 1. 컴파일러의 5단계
 
 ```
