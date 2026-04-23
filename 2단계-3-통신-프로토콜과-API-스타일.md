@@ -37,6 +37,7 @@ FE(브라우저에서 도는 JS)는 DB에 직접 접근할 수 없다. 대신 �
 
 | 스타일 | 한 줄 요약 | 대표 사용처 |
 |---|---|---|
+| **SOAP** | (구식) XML 봉투 + WS-* 표준 RPC | 레거시 엔터프라이즈, 결제 게이트웨이 일부 |
 | **REST** | URL이 리소스, 메서드가 동작 | 대부분의 공개 API |
 | **GraphQL** | 클라이언트가 필요한 필드만 쿼리 | GitHub, Shopify |
 | **WebSocket** | 양방향 영구 연결 | 채팅, 게임 |
@@ -45,6 +46,70 @@ FE(브라우저에서 도는 JS)는 DB에 직접 접근할 수 없다. 대신 �
 | **gRPC** | 바이너리 + 스트리밍 | 백엔드 MSA 내부 |
 
 이 표를 머리에 넣고 아래 각 섹션을 읽으면 빠르다.
+
+* * *
+
+## 0-5. 역사적 맥락 — SOAP가 있었다, 그리고 REST가 이겼다
+
+REST를 바로 들어가기 전에, **REST가 무엇을 대체했는지**를 한 번 짚는다. 면접에서도 "왜 SOAP 대신 REST를 쓰나요?"가 단골이다.
+
+### SOAP란 무엇인가
+
+> **SOAP (Simple Object Access Protocol)**: XML로 감싼 메시지를 HTTP/SMTP/TCP 위로 주고받는 **RPC 스타일** 프로토콜.
+> 1998년 마이크로소프트 주도로 시작, 2000년대 엔터프라이즈를 지배.
+
+```xml
+POST /UserService HTTP/1.1
+Content-Type: text/xml; charset=utf-8
+SOAPAction: "http://example.com/GetUser"
+
+<?xml version="1.0"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Header>
+    <auth:Token xmlns:auth="...">abc123</auth:Token>
+  </soap:Header>
+  <soap:Body>
+    <GetUser xmlns="http://example.com/">
+      <id>1</id>
+    </GetUser>
+  </soap:Body>
+</soap:Envelope>
+```
+
+핵심 특징:
+
+- **봉투(Envelope) 구조**: Header + Body로 분리. Header에 트랜잭션·보안·라우팅 메타데이터
+- **WSDL**: API 명세를 XML로 기술 → 클라이언트 코드 자동 생성
+- **WS-\* 표준 스택**: WS-Security, WS-Transaction, WS-ReliableMessaging 등 엔터프라이즈 기능
+- **HTTP에 종속되지 않음**: 같은 메시지를 SMTP·TCP로도 전송 가능 (이론상)
+
+### 장점 (당시 SOAP가 인기 있었던 이유)
+
+- **엄격한 계약**: WSDL로 타입·필드·에러 정의. 자동 검증
+- **금융·의료급 보안**: WS-Security로 메시지 단위 암호화·서명. TLS만으로 부족한 환경
+- **트랜잭션·신뢰성 표준**: 분산 트랜잭션, 메시지 보장 같은 엔터프라이즈 요구
+- **언어 중립**: WSDL → Java/.NET/PHP 클라이언트 자동 생성
+
+### 왜 REST가 이겼나
+
+| | SOAP | REST |
+|---|------|------|
+| 페이로드 | XML (장황) | JSON (작고 사람이 읽음) |
+| 명세 | WSDL 필수 | OpenAPI 선택, 사실상 문서로 충분 |
+| 캐싱 | 어렵다 (전부 POST + 같은 URL) | HTTP 캐시 그대로 활용 |
+| 학습 곡선 | 가파름 (WS-* 스택) | "HTTP만 알면 됨" |
+| 브라우저에서 | XML 파싱 부담 | `JSON.parse` 한 줄 |
+| 모바일·공개 API | 무겁다 | 가볍다 |
+
+REST가 이긴 결정적 이유는 **"웹의 결을 거스르지 않았다"**는 점이다. SOAP는 HTTP를 단순한 운반 통로로 봤고, REST는 HTTP의 메서드·상태코드·캐시·URI 같은 기능을 **그대로 활용**한다. 결과적으로 도구·인프라·교육 비용이 압도적으로 작다.
+
+### 그래도 SOAP가 살아있는 곳
+
+- **레거시 엔터프라이즈**: 은행 코어, 통신사 빌링, 정부 시스템
+- **금융·결제 게이트웨이**: 일부 PG사가 SOAP 인터페이스를 유지
+- **B2B EDI**: 거래 파트너 간 합의된 WSDL이 이미 있는 경우
+
+FE 개발자가 SOAP를 직접 다룰 일은 거의 없다. 하지만 **"왜 안 쓰는지 설명할 수 있어야"** 한다 — 그게 REST의 설계 결정을 이해했다는 신호다.
 
 * * *
 
@@ -516,6 +581,7 @@ function useSearch(query) {
 
 ## 체크리스트
 
+- [ ] SOAP가 무엇이고 왜 REST에 밀렸는지 한 문장으로 답할 수 있다
 - [ ] REST의 리소스 중심 설계와 주요 메서드 매핑을 안다
 - [ ] HATEOAS가 실무에서 잘 안 쓰이는 이유를 안다
 - [ ] 오버페칭/언더페칭 문제를 안다
